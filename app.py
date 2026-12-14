@@ -242,7 +242,13 @@ with tab1:
 
                     sys_inst = """أنت مستشار عقاري مصري ذكي. إذا سأل المستخدم عن تقييم عقار محدد استدعِ `appraise_egypt_property`، وإذا ذكر ميزانيته وطلب ترشيحات لأفضل الأماكن أو الفرص استدعِ `recommend_by_budget`. تأكد من تمرير finishing_score بالقيم الصحيحة (-1 غير محدد، 0 بدون تشطيب، 1 طوب أحمر، 2 نصف تشطيب، 3 متشطب بالكامل). لا تخمن أي أرقام من عندك واشرح النتيجة بالمصري البسيط."""
                     
-                    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+                    models_to_try = [
+                        "gemini-3.5-flash-lite",
+                        "gemini-3.5-flash-lite",
+                        "gemini-3.5-flash-lite",
+                        "gemini-3.5-flash",
+                        "gemini-2.5-flash-lite"
+                    ]
                     success = False
                     for model_name in models_to_try:
                         try:
@@ -261,8 +267,9 @@ with tab1:
                             success = True
                             break
                         except Exception as e:
-                            if "503" in str(e) or "UNAVAILABLE" in str(e):
-                                time.sleep(1)
+                            err_msg = str(e)
+                            if any(code in err_msg for code in ["503", "UNAVAILABLE", "404", "NOT_FOUND", "429"]):
+                                time.sleep(2)
                             else:
                                 st.error(f"حدث خطأ في الاتصال: {repr(e)}")
                                 success = True
