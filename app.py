@@ -150,13 +150,14 @@ def recommend_properties(budget_egp, preferred_type="Apartment", min_bedrooms=2,
     ]
     return top_locations, top_units
 
-# القائمة الجانبية
+# جلب المفتاح سرياً من إعدادات Streamlit Cloud بدون إظهار خانة للمستخدم
+api_key = st.secrets.get("GEMINI_API_KEY", "").strip() if "GEMINI_API_KEY" in st.secrets else ""
+
+# القائمة الجانبية (نظيفة بدون خانة API Key)
 with st.sidebar:
     st.title("🏢 SEDA Real Estate AI")
     st.markdown("**مشروع التخرج - مبادرة رواد مصر الرقمية (DEPI)**")
     st.divider()
-    default_key = st.secrets.get("GEMINI_API_KEY", "") if "GEMINI_API_KEY" in st.secrets else ""
-    api_key = st.text_input("🔑 مفتاح Gemini API:", value=default_key, type="password").strip()
     st.info("محرك هجين: XGBoost + Random Forest + Recommendation Engine + Gemini AI")
 
 st.title("🇪🇬 منصة التسعير والترشيحات والاستشارات العقارية الذكية")
@@ -185,7 +186,7 @@ with tab1:
             st.markdown(prompt)
 
         if not api_key:
-            st.warning("من فضلك أدخل مفتاح Gemini API في القائمة الجانبية أولاً.")
+            st.error("⚠️ لم يتم ضبط مفتاح GEMINI_API_KEY في إعدادات Streamlit Secrets.")
         else:
             with st.chat_message("assistant"):
                 with st.spinner("جاري التحليل والبحث في السوق..."):
