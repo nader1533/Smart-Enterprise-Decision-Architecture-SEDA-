@@ -1,4 +1,5 @@
 import os
+import time
 os.environ["PYTHONIOENCODING"] = "utf-8"
 
 import streamlit as st
@@ -156,7 +157,7 @@ with st.sidebar:
     st.divider()
     default_key = st.secrets.get("GEMINI_API_KEY", "") if "GEMINI_API_KEY" in st.secrets else ""
     api_key = st.text_input("🔑 مفتاح Gemini API:", value=default_key, type="password").strip()
-    st.info("محرك هجين: XGBoost + Random Forest + Recommendation Engine + Gemini 3.5 Flash Lite")
+    st.info("محرك هجين: XGBoost + Random Forest + Recommendation Engine + Gemini AI")
 
 st.title("🇪🇬 منصة التسعير والترشيحات والاستشارات العقارية الذكية")
 tab1, tab2, tab3, tab4 = st.tabs([
@@ -188,72 +189,85 @@ with tab1:
         else:
             with st.chat_message("assistant"):
                 with st.spinner("جاري التحليل والبحث في السوق..."):
-                    try:
-                        client = genai.Client(api_key=api_key)
-                        
-                        def appraise_egypt_property(
-                            property_type: str, area_sqm: float, bedrooms: int, bathrooms: int, city: str,
-                            compound: str = "Unknown", level: int = 2, furnished: str = "No",
-                            payment_option: str = "Cash", delivery_status: str = "Immediate",
-                            finishing_score: int = 3, asking_price: float = None
-                        ) -> dict:
-                            """تقييم السعر العادل لعقار محدد في مصر ومقارنته بالسعر المطلوب.
-                            Args:
-                                property_type: Apartment, Standalone Villa, Twin House, Town House, Duplex, Penthouse, Chalet, Studio
-                                area_sqm: المساحة بالمتر المربع
-                                bedrooms: عدد غرف النوم
-                                bathrooms: عدد الحمامات
-                                city: المنطقة بالإنجليزية مثل: New Cairo - El Tagamoa, Sheikh Zayed, 6Th Of October, Madinaty, Rehab City, North Coast, Ain Sukhna, Maadi, Nasr City, Heliopolis, New Capital City, Shorouk City, Mostakbal City, Obour City, Other
-                                compound: اسم الكمبوند بالإنجليزية مثل Mivida, Madinaty, Palm Hills أو Unknown
-                                level: رقم الدور (0 للأرضي)
-                                furnished: Yes أو No
-                                payment_option: Cash أو Installment
-                                delivery_status: Immediate أو Under_Construction
-                                finishing_score: درجة التشطيب: -1 لغير محدد (Unknown)، 0 بدون تشطيب (Not Finished)، 1 طوب أحمر/محارة (Core & Shell)، 2 نصف تشطيب (Semi-Finished)، 3 متشطب بالكامل (Finished)
-                                asking_price: السعر المطلوب بالجنيه المصري
-                            """
-                            prop_dict = {
-                                'Type': property_type, 'Bedrooms': bedrooms, 'Bathrooms': bathrooms,
-                                'Area': area_sqm, 'Level': level, 'Furnished': furnished,
-                                'Payment_Option': payment_option, 'Delivery_Status': delivery_status,
-                                'Finishing_Score': finishing_score, 'City': city, 'Compound': compound
-                            }
-                            return evaluate_deal(prop_dict, asking_price=asking_price)
+                    client = genai.Client(api_key=api_key)
+                    
+                    def appraise_egypt_property(
+                        property_type: str, area_sqm: float, bedrooms: int, bathrooms: int, city: str,
+                        compound: str = "Unknown", level: int = 2, furnished: str = "No",
+                        payment_option: str = "Cash", delivery_status: str = "Immediate",
+                        finishing_score: int = 3, asking_price: float = None
+                    ) -> dict:
+                        """تقييم السعر العادل لعقار محدد في مصر ومقارنته بالسعر المطلوب.
+                        Args:
+                            property_type: Apartment, Standalone Villa, Twin House, Town House, Duplex, Penthouse, Chalet, Studio
+                            area_sqm: المساحة بالمتر المربع
+                            bedrooms: عدد غرف النوم
+                            bathrooms: عدد الحمامات
+                            city: المنطقة بالإنجليزية مثل: New Cairo - El Tagamoa, Sheikh Zayed, 6Th Of October, Madinaty, Rehab City, North Coast, Ain Sukhna, Maadi, Nasr City, Heliopolis, New Capital City, Shorouk City, Mostakbal City, Obour City, Other
+                            compound: اسم الكمبوند بالإنجليزية مثل Mivida, Madinaty, Palm Hills أو Unknown
+                            level: رقم الدور (0 للأرضي)
+                            furnished: Yes أو No
+                            payment_option: Cash أو Installment
+                            delivery_status: Immediate أو Under_Construction
+                            finishing_score: درجة التشطيب: -1 لغير محدد (Unknown)، 0 بدون تشطيب (Not Finished)، 1 طوب أحمر/محارة (Core & Shell)، 2 نصف تشطيب (Semi-Finished)، 3 متشطب بالكامل (Finished)
+                            asking_price: السعر المطلوب بالجنيه المصري
+                        """
+                        prop_dict = {
+                            'Type': property_type, 'Bedrooms': bedrooms, 'Bathrooms': bathrooms,
+                            'Area': area_sqm, 'Level': level, 'Furnished': furnished,
+                            'Payment_Option': payment_option, 'Delivery_Status': delivery_status,
+                            'Finishing_Score': finishing_score, 'City': city, 'Compound': compound
+                        }
+                        return evaluate_deal(prop_dict, asking_price=asking_price)
 
-                        def recommend_by_budget(
-                            budget_egp: float, preferred_type: str = "Apartment",
-                            min_bedrooms: int = 2, min_area: float = 100
-                        ) -> dict:
-                            """ترشيح أفضل المناطق والوحدات العقارية في مصر بناءً على ميزانية العميل ومواصفاته.
-                            Args:
-                                budget_egp: ميزانية العميل بالجنيه المصري
-                                preferred_type: Apartment, Standalone Villa, Twin House, Town House, Duplex, Penthouse, Chalet, Studio
-                                min_bedrooms: الحد الأدنى لعدد الغرف
-                                min_area: الحد الأدنى للمساحة بالمتر
-                            """
-                            locs, units = recommend_properties(budget_egp, preferred_type, min_bedrooms, min_area, top_n=3)
-                            if locs.empty:
-                                return {"message": "لم يتم العثور على وحدات مطابقة تماماً لهذه الميزانية."}
-                            return {
-                                "top_locations": locs.to_dict(orient="records"),
-                                "top_deals": units[['City_Grouped', 'Compound', 'Area', 'Bedrooms', 'Price', 'Fair_Value_EGP', 'Deal_Saving_Pct']].to_dict(orient="records")
-                            }
+                    def recommend_by_budget(
+                        budget_egp: float, preferred_type: str = "Apartment",
+                        min_bedrooms: int = 2, min_area: float = 100
+                    ) -> dict:
+                        """ترشيح أفضل المناطق والوحدات العقارية في مصر بناءً على ميزانية العميل ومواصفاته.
+                        Args:
+                            budget_egp: ميزانية العميل بالجنيه المصري
+                            preferred_type: Apartment, Standalone Villa, Twin House, Town House, Duplex, Penthouse, Chalet, Studio
+                            min_bedrooms: الحد الأدنى لعدد الغرف
+                            min_area: الحد الأدنى للمساحة بالمتر
+                        """
+                        locs, units = recommend_properties(budget_egp, preferred_type, min_bedrooms, min_area, top_n=3)
+                        if locs.empty:
+                            return {"message": "لم يتم العثور على وحدات مطابقة تماماً لهذه الميزانية."}
+                        return {
+                            "top_locations": locs.to_dict(orient="records"),
+                            "top_deals": units[['City_Grouped', 'Compound', 'Area', 'Bedrooms', 'Price', 'Fair_Value_EGP', 'Deal_Saving_Pct']].to_dict(orient="records")
+                        }
 
-                        sys_inst = """أنت مستشار عقاري مصري ذكي. إذا سأل المستخدم عن تقييم عقار محدد استدعِ `appraise_egypt_property`، وإذا ذكر ميزانيته وطلب ترشيحات لأفضل الأماكن أو الفرص استدعِ `recommend_by_budget`. تأكد من تمرير finishing_score بالقيم الصحيحة (-1 غير محدد، 0 بدون تشطيب، 1 طوب أحمر، 2 نصف تشطيب، 3 متشطب بالكامل). لا تخمن أي أرقام من عندك واشرح النتيجة بالمصري البسيط."""
-                        chat = client.chats.create(
-                            model="gemini-3.5-flash-lite",
-                            config=types.GenerateContentConfig(
-                                system_instruction=sys_inst,
-                                tools=[appraise_egypt_property, recommend_by_budget],
-                                temperature=0.2
+                    sys_inst = """أنت مستشار عقاري مصري ذكي. إذا سأل المستخدم عن تقييم عقار محدد استدعِ `appraise_egypt_property`، وإذا ذكر ميزانيته وطلب ترشيحات لأفضل الأماكن أو الفرص استدعِ `recommend_by_budget`. تأكد من تمرير finishing_score بالقيم الصحيحة (-1 غير محدد، 0 بدون تشطيب، 1 طوب أحمر، 2 نصف تشطيب، 3 متشطب بالكامل). لا تخمن أي أرقام من عندك واشرح النتيجة بالمصري البسيط."""
+                    
+                    models_to_try = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite"]
+                    success = False
+                    for model_name in models_to_try:
+                        try:
+                            chat = client.chats.create(
+                                model=model_name,
+                                config=types.GenerateContentConfig(
+                                    system_instruction=sys_inst,
+                                    tools=[appraise_egypt_property, recommend_by_budget],
+                                    temperature=0.2
+                                )
                             )
-                        )
-                        response = chat.send_message(prompt)
-                        reply = response.text
-                        st.markdown(reply)
-                        st.session_state.messages.append({"role": "assistant", "content": reply})
-                    except Exception as e:
-                        st.error(f"حدث خطأ في الاتصال: {repr(e)}")
+                            response = chat.send_message(prompt)
+                            reply = response.text
+                            st.markdown(reply)
+                            st.session_state.messages.append({"role": "assistant", "content": reply})
+                            success = True
+                            break
+                        except Exception as e:
+                            if "503" in str(e) or "UNAVAILABLE" in str(e):
+                                time.sleep(1)
+                            else:
+                                st.error(f"حدث خطأ في الاتصال: {repr(e)}")
+                                success = True
+                                break
+                    if not success:
+                        st.warning("السيرفرات عليها ضغط حالياً، برجاء المحاولة مرة أخرى بعد ثوانٍ.")
 
 # ================= التبويب 2: نظام الترشيحات الذكي =================
 with tab2:
