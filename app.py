@@ -209,7 +209,7 @@ with tab1:
                                 furnished: Yes أو No
                                 payment_option: Cash أو Installment
                                 delivery_status: Immediate أو Under_Construction
-                                finishing_score: من 1 إلى 4 (4 متشطب بالكامل)
+                                finishing_score: درجة التشطيب: -1 لغير محدد (Unknown)، 0 بدون تشطيب (Not Finished)، 1 طوب أحمر/محارة (Core & Shell)، 2 نصف تشطيب (Semi-Finished)، 3 متشطب بالكامل (Finished)
                                 asking_price: السعر المطلوب بالجنيه المصري
                             """
                             prop_dict = {
@@ -239,7 +239,7 @@ with tab1:
                                 "top_deals": units[['City_Grouped', 'Compound', 'Area', 'Bedrooms', 'Price', 'Fair_Value_EGP', 'Deal_Saving_Pct']].to_dict(orient="records")
                             }
 
-                        sys_inst = """أنت مستشار عقاري مصري ذكي. إذا سأل المستخدم عن تقييم عقار محدد استدعِ `appraise_egypt_property`، وإذا ذكر ميزانيته وطلب ترشيحات لأفضل الأماكن أو الفرص استدعِ `recommend_by_budget`. لا تخمن أي أرقام من عندك واشرح النتيجة بالمصري البسيط."""
+                        sys_inst = """أنت مستشار عقاري مصري ذكي. إذا سأل المستخدم عن تقييم عقار محدد استدعِ `appraise_egypt_property`، وإذا ذكر ميزانيته وطلب ترشيحات لأفضل الأماكن أو الفرص استدعِ `recommend_by_budget`. تأكد من تمرير finishing_score بالقيم الصحيحة (-1 غير محدد، 0 بدون تشطيب، 1 طوب أحمر، 2 نصف تشطيب، 3 متشطب بالكامل). لا تخمن أي أرقام من عندك واشرح النتيجة بالمصري البسيط."""
                         chat = client.chats.create(
                             model="gemini-3.5-flash-lite",
                             config=types.GenerateContentConfig(
@@ -280,9 +280,11 @@ with tab2:
 
 # ================= التبويب 3: الحاسبة اليدوية المباشرة =================
 FINISHING_MAP = {
-    "متشطب بالكامل (Finished)": 4,
-    "نصف تشطيب (Semi-Finished)": 3,
-    "بدون تشطيب / طوب أحمر (Core & Shell)": 1
+    "متشطب بالكامل (Finished)": 3,
+    "نصف تشطيب (Semi-Finished)": 2,
+    "طوب أحمر / محارة (Core & Shell)": 1,
+    "بدون تشطيب (Not Finished)": 0,
+    "غير محدد (Unknown)": -1
 }
 
 with tab3:
@@ -321,7 +323,7 @@ with tab3:
 
 # ================= التبويب 4: مؤشرات السوق =================
 with tab4:
-    st.subheader("نظرة عامة على بيانات السوق المصري (20,974 عقار)")
+    st.subheader(f"نظرة عامة على بيانات السوق المصري ({len(df):,} عقار)")
     k1, k2, k3 = st.columns(3)
     k1.metric("إجمالي العقارات المحللة", f"{len(df):,}")
     k2.metric("وسيط السعر في السوق", f"{df['Price'].median():,.0f} EGP")
